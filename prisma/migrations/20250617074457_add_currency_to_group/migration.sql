@@ -1,0 +1,2 @@
+-- AlterTable
+ALTER TABLE `group` ADD COLUMN `currency` VARCHAR(191) NOT NULL DEFAULT 'NPR';

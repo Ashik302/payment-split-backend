@@ -1,0 +1,82 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id               Int         @id @default(autoincrement())
+  name             String
+  email            String      @unique
+  password         String
+  phone            String
+  ownGroups        Group[]     @relation("GroupCreator")
+  groups           GroupUser[]
+  splits           Split[]
+  expenses         Expense[]   @relation("ExpensePayer")
+  paymentsSent     Payment[]   @relation("PaymentSender")
+  paymentsReceived Payment[]   @relation("PaymentReceiver")
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+}
+
+model Group {
+  id          Int         @id @default(autoincrement())
+  name        String
+  description String
+  createdBy   User        @relation("GroupCreator", fields: [createdById], references: [id])
+  createdById Int
+  groupUsers  GroupUser[]
+  expenses    Expense[]
+  currency    String      @default("NPR")
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+}
+
+model GroupUser {
+  id      Int   @id @default(autoincrement())
+  user    User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId  Int
+  group   Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  groupId Int
+
+  @@unique([userId, groupId])
+}
+
+model Expense {
+  id        Int      @id @default(autoincrement())
+  title     String
+  amount    Float
+  payer     User     @relation("ExpensePayer", fields: [payerId], references: [id], onDelete: Cascade)
+  payerId   Int
+  group     Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  groupId   Int
+  splits    Split[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Split {
+  id        Int     @id @default(autoincrement())
+  expense   Expense @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+  expenseId Int
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    Int
+  amount    Float
+  settled   Boolean @default(false)
+}
+
+model Payment {
+  id          Int      @id @default(autoincrement())
+  sender      User     @relation("PaymentSender", fields: [senderId], references: [id], onDelete: Cascade)
+  senderId    Int
+  receiver    User     @relation("PaymentReceiver", fields: [receiverId], references: [id], onDelete: Cascade)
+  receiverId  Int
+  amount      Float
+  paymentDate DateTime @default(now())
+  createdAt   DateTime @default(now())
+}
